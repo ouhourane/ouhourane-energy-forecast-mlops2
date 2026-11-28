@@ -1,0 +1,40 @@
+resources:
+  jobs:
+    data_job:
+      name: energy_data_pipeline
+      parameters:
+        - name: drift_factor
+          default: "1.0"
+        - name: drift_days
+          default: "0"
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "2"
+            dependencies:
+              - ../dist/*.whl
+      tasks:
+        - task_key: generate_data
+          environment_key: default
+          python_wheel_task:
+            package_name: energy_forecast
+            entry_point: generate_data
+            parameters: ["--catalog", "${var.catalog}", "--schema", "${var.schema}",
+                         "--drift-factor", "{{job.parameters.drift_factor}}",
+                         "--drift-days", "{{job.parameters.drift_days}}"]
+
+        - task_key: validate_data
+          depends_on: [{task_key: generate_data}]
+          environment_key: default
+          python_wheel_task:
+            package_name: energy_forecast
+            entry_point: validate_data
+            parameters: ["--catalog", "${var.catalog}", "--schema", "${var.schema}"]
+
+        - task_key: build_features
+          depends_on: [{task_key: validate_data}]
+          environment_key: default
+          python_wheel_task:
+            package_name: energy_forecast
+            entry_point: build_features
+            parameters: ["--catalog", "${var.catalog}", "--schema", "${var.schema}"]

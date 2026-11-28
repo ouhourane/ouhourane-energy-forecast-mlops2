@@ -1,0 +1,4 @@
+resources:
+  experiments:
+    training_experiment:
+      name: /Workspace/Users/${workspace.current_user.userName}/energy_forecast_${bundle.target}

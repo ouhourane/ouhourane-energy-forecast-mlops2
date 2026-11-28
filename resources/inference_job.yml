@@ -1,0 +1,38 @@
+resources:
+  jobs:
+    inference_job:
+      name: energy_inference_monitoring
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "2"
+            dependencies:
+              - ../dist/*.whl
+      tasks:
+        - task_key: batch_inference
+          environment_key: default
+          python_wheel_task:
+            package_name: energy_forecast
+            entry_point: batch_inference
+            parameters: ["--catalog", "${var.catalog}", "--schema", "${var.schema}"]
+
+        - task_key: monitoring
+          depends_on: [{task_key: batch_inference}]
+          environment_key: default
+          python_wheel_task:
+            package_name: energy_forecast
+            entry_point: monitor
+            parameters: ["--catalog", "${var.catalog}", "--schema", "${var.schema}"]
+
+        # Réentraînement automatique si le monitoring détecte une dégradation
+        - task_key: check_retraining
+          depends_on: [{task_key: monitoring}]
+          condition_task:
+            op: EQUAL_TO
+            left: "{{tasks.monitoring.values.needs_retraining}}"
+            right: "true"
+
+        - task_key: retrain
+          depends_on: [{task_key: check_retraining, outcome: "true"}]
+          run_job_task:
+            job_id: ${resources.jobs.training_job.id}

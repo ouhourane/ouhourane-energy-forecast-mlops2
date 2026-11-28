@@ -1,0 +1,26 @@
+resources:
+  jobs:
+    training_job:
+      name: energy_training
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "2"
+            dependencies:
+              - ../dist/*.whl
+      tasks:
+        - task_key: train
+          environment_key: default
+          python_wheel_task:
+            package_name: energy_forecast
+            entry_point: train
+            parameters: ["--catalog", "${var.catalog}", "--schema", "${var.schema}",
+                         "--experiment", "${resources.experiments.training_experiment.name}"]
+
+        - task_key: promote
+          depends_on: [{task_key: train}]
+          environment_key: default
+          python_wheel_task:
+            package_name: energy_forecast
+            entry_point: promote
+            parameters: ["--catalog", "${var.catalog}", "--schema", "${var.schema}"]

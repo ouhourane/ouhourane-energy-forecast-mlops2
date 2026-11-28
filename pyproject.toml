@@ -1,0 +1,35 @@
+[project]
+name = "energy_forecast"
+version = "0.1.0"
+description = "Projet MLOps de bout en bout : prévision de la consommation électrique sur Databricks"
+requires-python = ">=3.10"
+dependencies = [
+    "mlflow>=2.16",
+    "scikit-learn>=1.3",
+    "pandas>=1.5",
+    "numpy>=1.23",
+]
+
+# Points d'entrée appelés par les tâches python_wheel_task du Bundle
+[project.scripts]
+generate_data = "energy_forecast.data_generation:main"
+validate_data = "energy_forecast.validation:main"
+build_features = "energy_forecast.features:main"
+train = "energy_forecast.train:main"
+promote = "energy_forecast.promote:main"
+batch_inference = "energy_forecast.inference:main"
+monitor = "energy_forecast.monitoring:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/energy_forecast"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
