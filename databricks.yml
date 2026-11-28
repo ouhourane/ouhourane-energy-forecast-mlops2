@@ -1,7 +1,6 @@
 bundle:
   name: energy_forecast_mlops
 
-# Construit le wheel Python avant chaque déploiement
 artifacts:
   python_artifact:
     type: whl
@@ -16,19 +15,22 @@ variables:
     description: Catalogue Unity Catalog
     default: workspace
   schema:
-    description: Schéma de l'environnement
+    description: Schema de l'environnement
     default: energy_mlops_dev
 
 targets:
   dev:
     mode: development
     default: true
+    workspace:
+      host: https://dbc-5563c1e4-2b8c.cloud.databricks.com
     variables:
       schema: energy_mlops_dev
 
   prod:
     mode: production
     workspace:
+      host: https://dbc-5563c1e4-2b8c.cloud.databricks.com
       root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
     variables:
       schema: energy_mlops_prod
