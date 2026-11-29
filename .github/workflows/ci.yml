@@ -10,8 +10,9 @@ jobs:
       DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v7.6.0
       - run: uv sync
       - run: uv run pytest -v
       - uses: databricks/setup-cli@main
       - run: databricks bundle validate -t dev
+
