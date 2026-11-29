@@ -1,5 +1,6 @@
 """Étape 4 : entraînement, suivi MLflow et enregistrement dans Unity Catalog (alias Challenger)."""
 import mlflow
+import mlflow.sklearn
 from mlflow.models import infer_signature
 from mlflow.tracking import MlflowClient
 
@@ -36,20 +37,34 @@ def main():
                                if isinstance(v, (int, float, str)) and v is not None})
             mlflow.log_metrics({f"test_{k}": v for k, v in metrics.items()})
             mlflow.log_metrics({f"baseline_{k}": v for k, v in base.items()})
+
             sample = train[FEATURES].head(5)
-            mlflow.sklearn.log_model(model, artifact_path="model",
-                                     signature=infer_signature(sample, model.predict(sample)),
-                                     input_example=sample)
+            # MLflow 3 : "name" remplace "artifact_path".
+            # log_model retourne model_info, qui contient l'URI exacte du modèle (models:/m-...).
+            model_info = mlflow.sklearn.log_model(
+                model,
+                name="model",
+                signature=infer_signature(sample, model.predict(sample)),
+                input_example=sample,
+            )
             print(f"{name} : {metrics}")
+
             if best is None or metrics["mae"] < best["mae"]:
-                best = {"name": name, "mae": metrics["mae"], "run_id": run.info.run_id}
+                best = {"name": name, "mae": metrics["mae"],
+                        "run_id": run.info.run_id,
+                        "model_uri": model_info.model_uri}
 
     if best["mae"] >= base["mae"]:
         raise RuntimeError("Aucun modèle ne bat la baseline : enregistrement annulé")
 
     uc_name = full_name(args.catalog, args.schema, MODEL_NAME)
-    version = mlflow.register_model(f"runs:/{best['run_id']}/model", uc_name)
-    MlflowClient().set_registered_model_alias(uc_name, "Challenger", version.version)
+    # On enregistre directement le modèle journalisé, sans dépendre des artefacts du run
+    version = mlflow.register_model(best["model_uri"], uc_name)
+
+    client = MlflowClient()
+    client.set_registered_model_alias(uc_name, "Challenger", version.version)
+    client.set_model_version_tag(uc_name, version.version, "model_type", best["name"])
+    client.set_model_version_tag(uc_name, version.version, "source_run_id", best["run_id"])
     print(f"Meilleur modèle : {best['name']} -> {uc_name} v{version.version} @Challenger")
 
 

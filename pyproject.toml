@@ -1,7 +1,7 @@
-[project]
+﻿[project]
 name = "energy_forecast"
-version = "0.1.0"
-description = "Projet MLOps de bout en bout : prévision de la consommation électrique sur Databricks"
+version = "0.1.1"
+description = "Projet MLOps de bout en bout : prÃ©vision de la consommation Ã©lectrique sur Databricks"
 requires-python = ">=3.10"
 dependencies = [
     "mlflow>=2.16",
@@ -10,7 +10,7 @@ dependencies = [
     "numpy>=1.23",
 ]
 
-# Points d'entrée appelés par les tâches python_wheel_task du Bundle
+# Points d'entrÃ©e appelÃ©s par les tÃ¢ches python_wheel_task du Bundle
 [project.scripts]
 generate_data = "energy_forecast.data_generation:main"
 validate_data = "energy_forecast.validation:main"
@@ -33,3 +33,4 @@ packages = ["src/energy_forecast"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+
